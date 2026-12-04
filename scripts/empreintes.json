@@ -4,7 +4,7 @@
   "scripts/contrat.mjs": "f043e3b6ee36e484b98f0471d570baec1effb34a60400c129f9f7513a0dd1e39",
   "tests/acceptance/a2-conventions.test.ts": "f0dcf54b000b7e8cdc70f1e1f70ffb6d84fb1f82bf3e70934e718830c088ee1c",
   "tests/acceptance/a2-disponibilites.test.ts": "626bce11fff969b2544e53dd956abfe3d68e5a2d693f45b5d2ada56308f0999b",
-  "tests/acceptance/a3-conflits.test.ts": "3ff0b8f78315c0efbbe0326a3ec4dd0c607cf68c0bd35274bf220aa178d4f21c",
+  "tests/acceptance/a3-conflits.test.ts": "eb62c6f3b6b0cdbcd4d2977454965f9cab654cc75cfb21744274896194903710",
   "tests/acceptance/a4-skill-hook.test.ts": "c6800663bc2aacc5373e5e9efceb3c627e762b39e85080ac59b23ee3e911f40a",
   "tests/acceptance/a5-interface.spec.ts": "aa5db1a8aa870989c95be9bcc06972415ffd070d94dc59642f735c7d9e8d79d9",
   "tests/acceptance/a5-mcp.test.ts": "5a1b16b4d3401fe29588226df4688a1454405e1735ccaae7fe96bbdfb4aa16da",
