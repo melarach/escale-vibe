@@ -1,5 +1,6 @@
-import { chevauche, estDateValide, jourSemaine, trouverEspace, versInstant, type Instant } from '@escale/domain';
+import { chevauche, estDateValide, jourSemaine, trouverEspace, versInstant, versMs, type Instant } from '@escale/domain';
 import type { Contexte } from '../contexte';
+import { reservationsEffectives } from '../liste-attente';
 import { type Routeur, erreur, json } from '../http';
 
 export function routesEspaces(r: Routeur, ctx: Contexte): void {
@@ -34,13 +35,29 @@ export function routesEspaces(r: Routeur, ctx: Contexte): void {
         const heureFin = `${String(Math.floor((minutes + 60) / 60)).padStart(2, '0')}:${String((minutes + 60) % 60).padStart(2, '0')}`;
         const debut = versInstant(date, heure, espace.fuseau);
         const fin = versInstant(date, heureFin, espace.fuseau);
-        const chevauchantes = ctx.magasin.reservations.filter(
+        const chevauchantes = reservationsEffectives(ctx).filter(
           (reservation) =>
             reservation.espaceId === espace.id &&
             reservation.statut === 'confirmee' &&
             chevauche({ debut, fin }, reservation),
         );
-        const placesOccupees = chevauchantes.reduce((total, reservation) => total + reservation.places, 0);
+        const pointsAVerifier = [
+          versMs(debut),
+          ...chevauchantes
+            .map((reservation) => versMs(reservation.debut))
+            .filter((debutReservation) => debutReservation > versMs(debut) && debutReservation < versMs(fin)),
+        ];
+        const placesOccupees = Math.max(
+          ...pointsAVerifier.map((point) =>
+            chevauchantes.reduce(
+              (total, reservation) =>
+                versMs(reservation.debut) <= point && point < versMs(reservation.fin)
+                  ? total + reservation.places
+                  : total,
+              0,
+            ),
+          ),
+        );
         const placesLibres = espace.partage
           ? Math.max(0, espace.capacite - placesOccupees)
           : chevauchantes.length === 0

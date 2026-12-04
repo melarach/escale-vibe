@@ -1,6 +1,7 @@
 import { type Reservation, estInstantValide, partiesLocales, depuisMs, trouverEspace, verifierDemande, versMs } from '@escale/domain';
 import { z } from 'zod';
 import type { Contexte } from '../contexte';
+import { promouvoirFileAttente, reservationsEffectives } from '../liste-attente';
 import { type Routeur, erreur, json } from '../http';
 
 const SchemaDemande = z.object({
@@ -32,7 +33,7 @@ export function routesReservations(r: Routeur, ctx: Contexte): void {
     const espace = trouverEspace(ctx.magasin.espaces, demande.espaceId);
     if (!espace) return erreur(404, 'ESPACE_INCONNU', `Aucun espace « ${demande.espaceId} ».`);
 
-    const existantes = ctx.magasin.reservations.filter((x) => x.espaceId === espace.id);
+    const existantes = reservationsEffectives(ctx).filter((x) => x.espaceId === espace.id);
     const verdict = verifierDemande(espace, existantes, demande, ctx.maintenant());
     if (!verdict.ok) return erreur(409, verdict.code, verdict.message);
 
@@ -50,7 +51,10 @@ export function routesReservations(r: Routeur, ctx: Contexte): void {
   r.route('DELETE', '/reservations/:id', ({ params }) => {
     const resa = ctx.magasin.reservations.find((x) => x.id === params.id);
     if (!resa) return erreur(404, 'RESERVATION_INCONNUE', `Aucune réservation « ${params.id} ».`);
-    resa.statut = 'annulee';
+    if (resa.statut === 'confirmee') {
+      resa.statut = 'annulee';
+      promouvoirFileAttente(ctx, resa, ctx.maintenant());
+    }
     return { statut: 204 };
   });
 

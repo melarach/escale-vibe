@@ -3,6 +3,7 @@ import { CATALOGUE, type Espace, type Instant, type Reservation, horlogeSysteme,
 import type { Contexte } from './contexte';
 import { Routeur, ecrire, erreur, json, lireCorps } from './http';
 import { creerMagasin } from './magasin';
+import { reconcilierListeAttente } from './liste-attente';
 import { MODULES_DE_ROUTES } from './routes/index';
 
 export interface OptionsApp {
@@ -30,6 +31,7 @@ export function creerApp(options: OptionsApp = {}) {
       return;
     }
     try {
+      reconcilierListeAttente(ctx);
       const trouve = routeur.trouver(methode, url.pathname);
       if ('inconnu' in trouve) {
         ecrire(res, trouve.methodeInterdite ? erreur(405, 'METHODE_INTERDITE', `${methode} non permis ici.`) : erreur(404, 'ROUTE_INCONNUE', `${methode} ${url.pathname} n’existe pas.`));
