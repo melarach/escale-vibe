@@ -53,7 +53,7 @@ export function Creneaux({ espace, date }: { espace: Espace; date: string }) {
           <li key={c.debut} data-testid={`creneau-${c.heure}`}>
             <span className="heure">{c.heure}</span>
             <span className="places">{c.placesLibres > 0 ? `${c.placesLibres} place(s) libre(s)` : 'Complet'}</span>
-            <button type="button" disabled={c.placesLibres < 0} onClick={() => reserver(c)}>
+            <button type="button" disabled={c.placesLibres <= 0} onClick={() => reserver(c)}>
               Réserver
             </button>
           </li>

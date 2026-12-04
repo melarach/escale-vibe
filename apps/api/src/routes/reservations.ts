@@ -1,4 +1,4 @@
-import { type Reservation, estInstantValide, trouverEspace, verifierDemande } from '@escale/domain';
+import { type Reservation, estInstantValide, partiesLocales, depuisMs, trouverEspace, verifierDemande, versMs } from '@escale/domain';
 import { z } from 'zod';
 import type { Contexte } from '../contexte';
 import { type Routeur, erreur, json } from '../http';
@@ -10,6 +10,19 @@ const SchemaDemande = z.object({
   fin: z.string().refine(estInstantValide, 'instant ISO 8601 attendu'),
   places: z.number().int(),
 });
+
+function echapperTexteIcal(texte: string): string {
+  return texte.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;');
+}
+
+function horodatageIcal(instant: string): string {
+  return depuisMs(versMs(instant)).slice(0, 19).replace(/[-:]/g, '') + 'Z';
+}
+
+function partieIcalLocale(instant: string, fuseau: string): string {
+  const p = partiesLocales(instant, fuseau);
+  return p.date.replace(/-/g, '') + 'T' + p.heure.replace(':', '') + '00';
+}
 
 export function routesReservations(r: Routeur, ctx: Contexte): void {
   r.route('POST', '/reservations', ({ corps }) => {
@@ -47,4 +60,28 @@ export function routesReservations(r: Routeur, ctx: Contexte): void {
       ctx.magasin.reservations.filter((x) => x.membreId === params.id),
     ),
   );
+
+  r.route('GET', '/members/:id/reservations.ics', ({ params }) => {
+    const dtstamp = horodatageIcal(ctx.maintenant());
+    const lignes = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Escale//Reservations//FR'];
+
+    for (const reservation of ctx.magasin.reservations) {
+      if (reservation.membreId !== params.id || reservation.statut !== 'confirmee') continue;
+      const espace = trouverEspace(ctx.magasin.espaces, reservation.espaceId);
+      if (!espace) continue;
+
+      lignes.push(
+        'BEGIN:VEVENT',
+        `UID:${reservation.id}@escale`,
+        `DTSTAMP:${dtstamp}`,
+        `SUMMARY:${echapperTexteIcal(espace.nom)}`,
+        `DTSTART;TZID=${espace.fuseau}:${partieIcalLocale(reservation.debut, espace.fuseau)}`,
+        `DTEND;TZID=${espace.fuseau}:${partieIcalLocale(reservation.fin, espace.fuseau)}`,
+        'END:VEVENT',
+      );
+    }
+
+    lignes.push('END:VCALENDAR');
+    return { statut: 200, texte: lignes.join('\r\n') + '\r\n', type: 'text/calendar; charset=utf-8' };
+  });
 }

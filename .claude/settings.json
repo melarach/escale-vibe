@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./tests/acceptance/**)",
+      "Edit(./tests/acceptance/**)",
+      "Write(./tests/acceptance/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/garde.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

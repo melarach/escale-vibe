@@ -1,1 +1,5 @@
-<!-- À écrire pendant l'Atelier 2. -->
+Run the test suite with `npm test`.
+
+Time and dates must use the shared helpers in `packages/domain/src/time.ts`; do not use `Date` directly elsewhere in the domain or API.
+
+ 

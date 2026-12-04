@@ -2,15 +2,15 @@
 
 Une ligne par atelier suffit. Ce journal sert aux restitutions et à votre plan d’action.
 
-Outil utilisé : …  · Modèle : …
+Outil utilisé : copilot  · Modèle :gpt-6-luna
 
 ## Atelier 1 · prototype jetable
 
-- Score `test:atelier1` : … / 8 · temps : … · tokens (ou % de contexte) : …
+- Score `test:atelier1` : 6 / 8 · temps : 64s · tokens (ou % de contexte) : 69k
 - Trois leçons :
-  1. …
-  2. …
-  3. …
+  1. il faut toujours vérifier que l’agent a bien compris la question avant de lui demander de générer du code
+  2. il est important de fournir des instructions claires et précises
+  3. les erreurs de logique peuvent être difficiles à détecter sans un bon test
 
 ## Atelier 2 · AGENTS.md mesuré
 
@@ -31,8 +31,8 @@ La ligne d’AGENTS.md la plus rentable : …
 
 ## Atelier 4 · skill et hook
 
-- La skill s’est-elle chargée sans être nommée ? … (sinon, la description réécrite : …)
-- Le hook a-t-il bloqué une vraie action pendant l’atelier ? …
+- La description de `regle-metier` a été élargie pour déclencher sans nommer la skill, avec l’exemple « ajouter un tarif / des heures creuses ». Le chargement effectif dans une session Copilot neuve n’est pas observable depuis le dépôt.
+- Le hook `scripts/garde.mjs` a refusé des événements `preToolUse` simulés pour `rm -rf tmp` et une écriture dans `tests/acceptance/` (code 2, décision `deny`). `npm run test:atelier4` : 7/7.
 
 ## Atelier 5 · MCP
 

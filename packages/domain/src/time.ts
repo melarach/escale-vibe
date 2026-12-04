@@ -29,6 +29,12 @@ export function estDateValide(s: unknown): s is string {
   return d.getUTCFullYear() === a && d.getUTCMonth() === m - 1 && d.getUTCDate() === j;
 }
 
+/** Le jour de la semaine d'une date de calendrier : 1 = lundi … 7 = dimanche. */
+export function jourSemaine(date: string): number {
+  const [a, m, j] = date.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, j)).getUTCDay() || 7;
+}
+
 export interface PartiesLocales {
   date: string; // AAAA-MM-JJ
   heure: string; // HH:MM

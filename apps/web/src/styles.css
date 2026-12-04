@@ -4,7 +4,7 @@
   background: #f4f6fb;
 }
 main {
-  max-width: 760px;
+  max-width: 1040px;
   margin: 0 auto;
   padding: 24px 16px;
 }
@@ -14,6 +14,7 @@ header h1 {
 }
 .filtres {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   margin: 20px 0;
 }
@@ -22,6 +23,67 @@ header h1 {
   flex-direction: column;
   gap: 4px;
   font-weight: 600;
+}
+.filtres select,
+.filtres input {
+  min-width: 190px;
+  padding: 8px 10px;
+  border: 1px solid #c5cbe0;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.exploration {
+  margin-top: 20px;
+}
+.grille-espaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.carte-espace {
+  padding: 20px;
+  border: 1px solid #e0e5f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px #14213d0a;
+}
+.carte-espace-entete {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.type-espace {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #e9eaff;
+  color: #1e22e8;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.capacite-espace,
+.details-espace,
+.note-disponibilites {
+  color: #5b6680;
+  font-size: 0.9rem;
+}
+.carte-espace h2 {
+  margin: 16px 0 8px;
+  font-size: 1.15rem;
+}
+.carte-espace p {
+  margin: 8px 0;
+}
+.disponibilite-espace {
+  min-height: 2.8em;
+  color: #0e7a55;
+  font-weight: 600;
+}
+.note-disponibilites {
+  margin-top: 18px;
+}
+.reservation {
+  margin-top: 32px;
 }
 .creneaux {
   list-style: none;
@@ -63,4 +125,9 @@ button:disabled {
 }
 .info {
   color: #5b6680;
+}
+@media (max-width: 600px) {
+  .carte-espace button {
+    width: 100%;
+  }
 }
