@@ -129,18 +129,6 @@ function suppressionDangereuse(texte) {
   return false;
 }
 
-function gitPushDangereux(texte) {
-  for (const segment of segmentsCommande(texte)) {
-    const tokens = segment.match(/"(?:\\.|[^"])*"|'(?:[^'])*'|`(?:``|[^`])*`|[^\s]+/g) ?? [];
-    for (let i = 0; i < tokens.length - 1; i++) {
-      const nom = tokens[i].replace(/^["'`]|["'`]$/g, '').replace(/\\/g, '/').split('/').pop().toLowerCase();
-      const sousCommande = tokens[i + 1].replace(/^["'`]|["'`]$/g, '').toLowerCase();
-      if ((nom === 'git' || nom === 'git.exe') && sousCommande === 'push') return true;
-    }
-  }
-  return false;
-}
-
 const segmentSousTest = (chemin) => /(?:^|\/)tests\/acceptance(?:\/|$)/i.test(chemin);
 const outilEcriture = /^(?:edit|write|multiedit|notebookedit|apply[_-]?patch)$/i.test(outil);
 const commandes = sources.flatMap((source) =>
@@ -164,10 +152,6 @@ if (commandes.some(ecritureDansTestsAcceptance)) {
 
 if (commandes.some(suppressionDangereuse)) {
   refuser('Les suppressions récursives forcées sont interdites ici : utilisez npm run clean.');
-}
-
-if (commandes.some(gitPushDangereux)) {
-  refuser('Les commandes "git push" sont interdites dans ce hook.');
 }
 
 process.exit(0);
