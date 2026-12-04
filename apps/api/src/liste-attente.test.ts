@@ -130,7 +130,7 @@ describe('API liste d’attente · promotions', () => {
 
     expect(await appeler('POST', `/waitlist/${ana.json.id}/confirm`)).toMatchObject({
       statut: 409,
-      json: { code: 'NON_PROMU' },
+      json: { code: 'NON_PROMUE' },
     });
     for (const [methode, chemin] of [
       ['GET', '/waitlist/inconnu'],
