@@ -18,6 +18,13 @@ export interface Disponibilites {
   creneaux: Creneau[];
 }
 
+export interface EntreeAttente {
+  id: string;
+  statut: 'en_attente' | 'promue' | 'confirmee' | 'expiree' | 'annulee';
+  position?: number;
+  expireLe?: Instant;
+}
+
 export class ErreurApi extends Error {
   constructor(
     public statut: number,
@@ -42,4 +49,11 @@ export const api = {
   disponibilites: (espaceId: string, date: string) => appeler<Disponibilites>(`/spaces/${encodeURIComponent(espaceId)}/availability?date=${date}`),
   reserver: (corps: { espaceId: string; membreId: string; debut: Instant; fin: Instant; places: number }) =>
     appeler<Reservation>('/reservations', { method: 'POST', body: JSON.stringify(corps) }),
+  inscrireAttente: (espaceId: string, corps: { membreId: string; debut: Instant; fin: Instant; places: number }) =>
+    appeler<EntreeAttente>(`/spaces/${encodeURIComponent(espaceId)}/waitlist`, { method: 'POST', body: JSON.stringify(corps) }),
+  lireAttente: (id: string) => appeler<EntreeAttente>(`/waitlist/${encodeURIComponent(id)}`),
+  annulerAttente: (id: string) =>
+    appeler<void>(`/waitlist/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  confirmerAttente: (id: string) =>
+    appeler<Reservation>(`/waitlist/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
 };

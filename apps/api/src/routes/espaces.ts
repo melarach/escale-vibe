@@ -1,5 +1,6 @@
 import { chevauche, estDateValide, jourSemaine, trouverEspace, versInstant, type Instant } from '@escale/domain';
 import type { Contexte } from '../contexte';
+import { reservationsEffectives } from '../liste-attente';
 import { type Routeur, erreur, json } from '../http';
 
 export function routesEspaces(r: Routeur, ctx: Contexte): void {
@@ -34,7 +35,7 @@ export function routesEspaces(r: Routeur, ctx: Contexte): void {
         const heureFin = `${String(Math.floor((minutes + 60) / 60)).padStart(2, '0')}:${String((minutes + 60) % 60).padStart(2, '0')}`;
         const debut = versInstant(date, heure, espace.fuseau);
         const fin = versInstant(date, heureFin, espace.fuseau);
-        const chevauchantes = ctx.magasin.reservations.filter(
+        const chevauchantes = reservationsEffectives(ctx).filter(
           (reservation) =>
             reservation.espaceId === espace.id &&
             reservation.statut === 'confirmee' &&

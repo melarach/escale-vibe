@@ -75,7 +75,7 @@ export function reservationsDeDemo(maintenant: Instant): Reservation[] {
     r('r-002', 'rhone', 'm-bao', '14:00', '16:00', 4),
     r('r-003', 'saone', 'm-chloe', '09:00', '12:00', 1),
     r('r-004', 'rhone', 'm-dina', '16:00', '17:00', 3, 'annulee'),
-    r('r-005', 'croix-rousse', 'm-moi', '09:00', '10:30', 10),
+    r('r-005', 'croix-rousse', 'm-croix', '09:00', '10:30', 10),
     r('r-006', 'confluence', 'm-moi', '13:00', '18:00', 1),
   ];
 }

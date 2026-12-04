@@ -85,7 +85,7 @@ est refusée avec `EXPIREE`.
 
 Étant donné une entrée encore `en_attente`
 quand sa confirmation est demandée
-alors elle reste en attente et la requête est refusée avec `NON_PROMU`.
+alors elle reste en attente et la requête est refusée avec `NON_PROMUE`.
 
 Étant donné un membre qui rejoint une file depuis l'interface quand le créneau
 est complet
@@ -141,7 +141,8 @@ alors l'interface lui indique que son inscription est confirmée.
 - `DEJA_INSCRIT` (409) : le membre possède déjà une entrée active dans cette
   file exacte.
 - `CONFLIT_MEMBRE` (409) : le membre a une réservation confirmée chevauchante.
-- `NON_PROMU` (409) : confirmation d'une entrée encore en attente.
+- `NON_PROMUE` (409) : confirmation d'une entrée encore en attente, conformément
+  au code attendu par le contrat API d'acceptance.
 - `EXPIREE` (409) : confirmation d'une promotion à son échéance ou après.
 - `INSCRIPTION_INCONNUE` (404) : identifiant absent pour GET, DELETE ou
   confirmation.
