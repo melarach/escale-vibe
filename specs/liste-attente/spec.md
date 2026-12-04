@@ -44,15 +44,17 @@ même intervalle exact
 quand ce membre tente de s'y inscrire à nouveau
 alors l'inscription est refusée avec `DEJA_INSCRIT`.
 
-Étant donné qu'un membre possède une réservation confirmée qui chevauche le
-créneau demandé, quel que soit l'espace
+Étant donné qu'un membre possède une réservation confirmée ou un hold promu
+temporaire qui chevauche le créneau demandé, quel que soit l'espace
 quand ce membre tente de rejoindre la liste d'attente
 alors l'inscription est refusée avec `CONFLIT_MEMBRE`.
 
 Étant donné une entrée en attente
 quand elle est supprimée
 alors elle devient `annulee`, n'a plus de position et les positions des autres
-entrées en attente sont recalculées.
+entrées en attente sont recalculées ; si elle était la tête qui bloquait une
+file alors le nouveau premier peut être promu s'il tient dans la capacité déjà
+disponible.
 
 Étant donné une entrée promue qui détient une place temporairement réservée
 quand elle est supprimée
@@ -105,15 +107,20 @@ alors l'interface lui indique que son inscription est confirmée.
   — Décision : FIFO stricte à l'intérieur de chaque couple espace/intervalle ;
   la première demande qui ne tient pas bloque les suivantes de cette file.
 - Que signifie un conflit de membre ? — Décision : une réservation confirmée
-  qui chevauche la demande, dans n'importe quel espace, interdit l'inscription.
-  Une réservation annulée ne crée pas de conflit. Une entrée active identique
-  est détectée d'abord comme doublon (`DEJA_INSCRIT`).
+  ou un hold temporaire de promotion qui chevauche la demande, dans n'importe
+  quel espace, interdit l'inscription. Un hold constitue une réservation
+  exclusive même avant sa confirmation. Une réservation annulée ne crée pas de
+  conflit. Une entrée active identique est détectée d'abord comme doublon
+  (`DEJA_INSCRIT`).
 - Quel est le délai de confirmation ? — Décision : 30 minutes exactement à
   partir de la promotion. L'instant `expireLe` est exclu : une confirmation à
   cet instant échoue.
 - Peut-on annuler une entrée promue ? — Décision : oui ; DELETE la marque
   `annulee`, libère sa réservation temporaire entière et relance sa file.
-  DELETE d'une entrée terminée échoue avec `INSCRIPTION_TERMINEE`.
+  La suppression de n'importe quelle tête réévalue la file : si une capacité
+  est déjà libre, le nouveau premier est promu lorsqu'il tient ; une demande
+  plus petite ne saute jamais une tête active. DELETE d'une entrée terminée
+  échoue avec `INSCRIPTION_TERMINEE`.
 - Quand l'expiration est-elle traitée ? — Décision : paresseusement, au début
   de chaque requête API, sans timer ni worker. Les échéances atteintes sont
   réconciliées avant le traitement de la requête courante.
@@ -127,8 +134,9 @@ alors l'interface lui indique que son inscription est confirmée.
 - Quelle capacité une promotion réserve-t-elle ? — Décision : toutes les
   places demandées pendant tout l'intervalle. Ces réservations temporaires
   comptent dans les vérifications de capacité de nouvelles réservations et
-  des autres promotions, et sont retirées lors de confirmation, annulation ou
-  expiration.
+  des autres promotions ; elles constituent également un conflit membre pour
+  toute nouvelle file chevauchante, même dans un autre espace. Elles sont
+  retirées lors de confirmation, annulation ou expiration.
 - Comment éviter une promotion répétée après annulation ? — Décision : une
   réservation est promue seulement lors de son passage de `confirmee` à
   `annulee`; un DELETE répété reste 204 sans libération ni promotion
@@ -140,7 +148,8 @@ alors l'interface lui indique que son inscription est confirmée.
   à réserver normalement.
 - `DEJA_INSCRIT` (409) : le membre possède déjà une entrée active dans cette
   file exacte.
-- `CONFLIT_MEMBRE` (409) : le membre a une réservation confirmée chevauchante.
+- `CONFLIT_MEMBRE` (409) : le membre a une réservation confirmée ou un hold
+  temporaire chevauchant.
 - `NON_PROMUE` (409) : confirmation d'une entrée encore en attente, conformément
   au code attendu par le contrat API d'acceptance.
 - `EXPIREE` (409) : confirmation d'une promotion à son échéance ou après.

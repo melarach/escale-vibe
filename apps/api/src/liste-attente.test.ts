@@ -17,12 +17,12 @@ function resa(id: string, membreId: string, places: number): Reservation {
   return { id, espaceId: 'rhone', membreId, debut, fin, places, statut: 'confirmee' };
 }
 
-async function demarrer() {
+async function demarrer(reservations: Reservation[] = [resa('r-gros', 'm-gros', 6), resa('r-petit', 'm-petit', 2)]) {
   const horloge = { instant: maintenantInitial };
   app = creerApp({
     espaces: CATALOGUE,
     maintenant: () => horloge.instant,
-    reservations: [resa('r-gros', 'm-gros', 6), resa('r-petit', 'm-petit', 2)],
+    reservations,
   });
   await new Promise<void>((resolve) => app!.serveur.listen(0, resolve));
   const adresse = app.serveur.address() as AddressInfo;
@@ -46,6 +46,15 @@ afterEach(async () => {
 const corpsAttente = (membreId: string, places = 1) => ({ membreId, debut, fin, places });
 const inscrire = (appeler: (methode: string, chemin: string, corps?: unknown) => Promise<Appel>, membreId: string, places = 1) =>
   appeler('POST', '/spaces/rhone/waitlist', corpsAttente(membreId, places));
+const resaIntervalle = (id: string, membreId: string, debutHeure: string, finHeure: string, places: number): Reservation => ({
+  id,
+  espaceId: 'rhone',
+  membreId,
+  debut: versInstant('2026-12-07', debutHeure, 'Europe/Paris'),
+  fin: versInstant('2026-12-07', finHeure, 'Europe/Paris'),
+  places,
+  statut: 'confirmee',
+});
 
 describe('API liste d’attente · inscription', () => {
   it('retourne les positions FIFO, refuse les doublons, les conflits membre et les créneaux disponibles', async () => {
@@ -78,6 +87,27 @@ describe('API liste d’attente · inscription', () => {
     expect((await appeler('GET', `/waitlist/${premier.json.id}`)).json).toMatchObject({ statut: 'en_attente', position: 1 });
     expect((await appeler('GET', `/waitlist/${suivant.json.id}`)).json).toMatchObject({ statut: 'en_attente', position: 2 });
   });
+
+  it('recalcule les places libres au maximum simultané, pas à la somme des réservations séquentielles', async () => {
+    const { appeler } = await demarrer([
+      resaIntervalle('r-matin-a', 'm-a', '10:00', '10:30', 6),
+      resaIntervalle('r-matin-b', 'm-b', '10:30', '11:00', 6),
+    ]);
+
+    const disponibilites = await appeler('GET', '/spaces/rhone/availability?date=2026-12-07');
+    const creneau = disponibilites.json.creneaux.find((item: { heure: string }) => item.heure === '10:00');
+    expect(creneau).toMatchObject({ debut, fin, placesLibres: 2 });
+
+    expect((await appeler('POST', '/reservations', {
+      espaceId: 'rhone',
+      membreId: 'm-ajout',
+      debut,
+      fin,
+      places: 2,
+    })).statut).toBe(201);
+    const aprèsAjout = await appeler('GET', '/spaces/rhone/availability?date=2026-12-07');
+    expect(aprèsAjout.json.creneaux.find((item: { heure: string }) => item.heure === '10:00').placesLibres).toBe(0);
+  });
 });
 
 describe('API liste d’attente · promotions', () => {
@@ -92,6 +122,8 @@ describe('API liste d’attente · promotions', () => {
     expect(promue.expireLe).toBe(ajouterMinutes(maintenantInitial, 30));
     expect(promue).not.toHaveProperty('position');
     expect((await appeler('GET', '/members/m-ana/notifications')).json).toHaveLength(1);
+    const disponibilites = await appeler('GET', '/spaces/rhone/availability?date=2026-12-07');
+    expect(disponibilites.json.creneaux.find((item: { heure: string }) => item.heure === '10:00').placesLibres).toBe(0);
 
     const réservationIntruse = await appeler('POST', '/reservations', {
       espaceId: 'rhone',
@@ -120,8 +152,61 @@ describe('API liste d’attente · promotions', () => {
 
     expect((await appeler('DELETE', `/waitlist/${ana.json.id}`)).statut).toBe(204);
     expect((await appeler('GET', `/waitlist/${ana.json.id}`)).json.statut).toBe('annulee');
+    expect((await appeler('DELETE', `/waitlist/${ana.json.id}`)).json.code).toBe('INSCRIPTION_TERMINEE');
     expect((await appeler('GET', `/waitlist/${cyd.json.id}`)).json.statut).toBe('promue');
     expect((await appeler('GET', '/members/m-cyd/notifications')).json).toHaveLength(1);
+  });
+
+  it('supprimer la tête qui bloquait la file permet au suivant de prendre la capacité déjà libre', async () => {
+    const { appeler } = await demarrer();
+    const premier = await inscrire(appeler, 'm-grand', 3);
+    const suivant = await inscrire(appeler, 'm-petit-attente', 1);
+    await appeler('DELETE', '/reservations/r-petit');
+
+    expect((await appeler('GET', `/waitlist/${premier.json.id}`)).json.statut).toBe('en_attente');
+    expect((await appeler('GET', `/waitlist/${suivant.json.id}`)).json.statut).toBe('en_attente');
+    await appeler('DELETE', `/waitlist/${premier.json.id}`);
+
+    expect((await appeler('GET', `/waitlist/${premier.json.id}`)).json.statut).toBe('annulee');
+    expect((await appeler('GET', `/waitlist/${suivant.json.id}`)).json.statut).toBe('promue');
+  });
+
+  it('traite un hold promu comme conflit membre dans une autre file chevauchante', async () => {
+    const { appeler } = await demarrer();
+    const ana = await inscrire(appeler, 'm-ana', 2);
+    await appeler('DELETE', '/reservations/r-petit');
+    expect((await appeler('GET', `/waitlist/${ana.json.id}`)).json.statut).toBe('promue');
+
+    const autreFile = await appeler('POST', '/spaces/rhone/waitlist', {
+      membreId: 'm-ana',
+      debut: versInstant('2026-12-07', '10:30', 'Europe/Paris'),
+      fin: versInstant('2026-12-07', '11:30', 'Europe/Paris'),
+      places: 1,
+    });
+    expect(autreFile).toMatchObject({ statut: 409, json: { code: 'CONFLIT_MEMBRE' } });
+  });
+
+  it('ne promeut pas deux fois quand la même réservation est supprimée deux fois', async () => {
+    const { appeler } = await demarrer();
+    const ana = await inscrire(appeler, 'm-ana', 2);
+    const bao = await inscrire(appeler, 'm-bao', 2);
+    await appeler('DELETE', '/reservations/r-petit');
+    expect((await appeler('GET', `/waitlist/${ana.json.id}`)).json.statut).toBe('promue');
+    expect((await appeler('GET', `/waitlist/${bao.json.id}`)).json.statut).toBe('en_attente');
+
+    expect((await appeler('DELETE', '/reservations/r-petit')).statut).toBe(204);
+    expect((await appeler('GET', `/waitlist/${bao.json.id}`)).json.statut).toBe('en_attente');
+    expect((await appeler('GET', '/members/m-bao/notifications')).json).toHaveLength(0);
+  });
+
+  it('retourne DEJA_CONFIRMEE et INSCRIPTION_TERMINEE après confirmation', async () => {
+    const { appeler } = await demarrer();
+    const ana = await inscrire(appeler, 'm-ana');
+    await appeler('DELETE', '/reservations/r-petit');
+    expect((await appeler('POST', `/waitlist/${ana.json.id}/confirm`)).statut).toBe(201);
+
+    expect((await appeler('POST', `/waitlist/${ana.json.id}/confirm`)).json.code).toBe('DEJA_CONFIRMEE');
+    expect((await appeler('DELETE', `/waitlist/${ana.json.id}`)).json.code).toBe('INSCRIPTION_TERMINEE');
   });
 
   it('refuse la confirmation avant promotion et distingue les identifiants inconnus', async () => {

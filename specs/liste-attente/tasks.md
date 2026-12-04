@@ -24,15 +24,22 @@
 - [x] Implémenter le parcours de liste d'attente, d'actualisation et de
   confirmation accessible dans le web.
 - [x] `npm run garde` : 15 fichiers intacts.
-- [x] Tests domaine/API ciblés exécutés : 13 passent, un code d'erreur attendu
-  diffère entre le test API ajouté (`NON_PROMU`) et l'acceptance immuable
-  (`NON_PROMUE`). L'API suit l'acceptance.
+- [x] Tests domaine/API ciblés : 19/19 passent.
 - [x] `npm run test:projet` : 11 tests passent.
 - [x] `npm run check` : passe.
 - [x] E2E Playwright isolé sur les ports 4311/5311 : 1 test passe. Le port 4310
   et le Vite existant sont restés intacts ; la configuration temporaire a été
   supprimée.
-- [x] `npm test` exécuté : 83 passent ; le même désaccord `NON_PROMU` /
-  `NON_PROMUE` laisse un test API en échec.
-- [ ] Résoudre avec l'équipe le code canonique `NON_PROMU` / `NON_PROMUE` avant
-  de modifier les attentes de test.
+- [x] Aligner l'assertion du test API sur `NON_PROMUE`.
+- [x] `npm test` : 89/89 passent.
+
+## Relecture et corrections
+
+- [x] Calculer la charge maximale simultanée par créneau ; vérifier des
+  réservations séquentielles et l'inclusion des holds dans les disponibilités.
+- [x] Spécifier puis tester la promotion du nouveau premier après suppression
+  d'une tête qui bloquait la file alors que la capacité est déjà libre.
+- [x] Tester qu'un hold promu empêche son membre de rejoindre une autre file
+  chevauchante.
+- [x] Tester le DELETE répété d'une réservation, `DEJA_CONFIRMEE` et
+  `INSCRIPTION_TERMINEE`.
